@@ -1,0 +1,7 @@
+{
+  // Cloudflare Pages, because its address (dotcalendar.pages.dev) shows no account name.
+  // It keeps no request logs. The address of a request can hold a birthday and a quote.
+  "name": "dotcalendar",
+  "pages_build_output_dir": "public",
+  "compatibility_date": "2026-12-01"
+}

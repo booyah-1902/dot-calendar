@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dot Calendar, a sleep screen for e-readers</title>
+<meta name="description" content="A free plugin for CrossPoint e-readers. The sleep screen shows your year, your birthday year or your life as dots.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/today.js" type="module"></script>
+</head>
+<body>
+
+<header class="hero">
+  <p class="name">Dot Calendar</p>
+  <div class="intro">
+    <h1>Every day is a dot.</h1>
+    <p>When your e-reader goes to sleep, it shows the days behind you, today, and the days still to come.</p>
+    <a class="button" href="https://github.com/booyah-1902/dot-calendar/releases/latest">Get the plugin</a>
+  </div>
+  <figure class="device">
+    <div class="reader">
+      <canvas id="today" width="480" height="800" role="img" aria-label="Today’s calendar: one dot for each day of this year"></canvas>
+      <noscript><img src="/images/year.png" width="480" height="800" alt="A year calendar: one dot for each day"></noscript>
+    </div>
+    <figcaption id="live">This is today’s picture.</figcaption>
+  </figure>
+</header>
+
+<main>
+  <section aria-labelledby="kinds">
+    <h2 id="kinds">Three ways to count</h2>
+    <ul class="kinds">
+      <li>
+        <img src="/images/year.png" width="480" height="800" loading="lazy" alt="White dots on black for the days that have passed, a ring for today and grey dots for the days to come">
+        <div><h3>Year</h3><p>One dot for each day, from 1 January to 31 December.</p></div>
+      </li>
+      <li>
+        <img class="light" src="/images/birthday.png" width="480" height="800" loading="lazy" alt="Black dots on white, counting down to a birthday">
+        <div><h3>Birthday</h3><p>One dot for each day between your last birthday and your next. Here in light mode.</p></div>
+      </li>
+      <li>
+        <img src="/images/life.png" width="480" height="800" loading="lazy" alt="Small dots, one for each month of a life, under the words “Call someone you love”">
+        <div><h3>Life</h3><p>One dot for each month, up to an age you choose. Here with a quote.</p></div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- PHOTO 1, wide (3:2, at least 2000 pixels across). Put the file in public/images and remove the comment marks.
+  <img class="photo" src="/images/photo-wide.jpg" width="2000" height="1333" loading="lazy" alt="Say what the photo shows">
+  -->
+
+  <section id="install" class="install" aria-labelledby="install-title">
+    <div>
+      <h2 id="install-title">Install it on the reader</h2>
+      <ol>
+        <li><span class="dots" aria-hidden="true"><i class="now"></i><i></i><i></i></span>
+          <div><h3>Turn on plugins</h3><p>On the reader, open Settings, then Connectivity, and turn on Plugins.</p></div></li>
+        <li><span class="dots" aria-hidden="true"><i class="done"></i><i class="now"></i><i></i></span>
+          <div><h3>Add Dot Calendar</h3><p>Go to Home, then Plugins. Open Plugin Hub and install Dot Calendar.</p></div></li>
+        <li><span class="dots" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="now"></i></span>
+          <div><h3>Choose your calendar</h3><p>Start File Transfer and open the address it shows in your browser. Under Plugins, pick a calendar and press Save.</p></div></li>
+      </ol>
+    </div>
+    <!-- PHOTO 2, upright (4:5, at least 1200 pixels across). Put the file in public/images and remove the comment marks.
+    <img class="photo" src="/images/photo-upright.jpg" width="1200" height="1500" loading="lazy" alt="Say what the photo shows">
+    -->
+  </section>
+
+  <section aria-labelledby="questions">
+    <h2 id="questions">Questions</h2>
+    <dl>
+      <div><dt>Which readers work?</dt>
+        <dd>It’s made for the Xteink X3, X4, X4 Classic and X4 Pro with CrossPoint 2.1.0 or later. So far it has been tested on an X4 Pro.</dd></div>
+      <div><dt>Does it need Wi-Fi?</dt>
+        <dd>Yes, for a moment as it goes to sleep. Without a saved network in range, or below 20% battery, the last picture stays.</dd></div>
+      <div><dt>How often does it update?</dt>
+        <dd>Each time the reader goes to sleep, not while it’s asleep. After midnight, the new day appears the next time you use it and put it down.</dd></div>
+      <div><dt>What happens to my birthday?</dt>
+        <dd>It’s saved on your reader. For Birthday and Life, the reader sends it to our image service to draw each picture. We don’t store or log it. The service runs on Cloudflare, which handles the request.</dd></div>
+      <div><dt>Is it free?</dt>
+        <dd>Yes. The plugin and the image service are free and open source.</dd></div>
+    </dl>
+  </section>
+</main>
+
+<footer>
+  <a href="https://github.com/booyah-1902/dot-calendar">Source code on GitHub</a>
+  <p>Inspired by <a href="https://thelifecalendar.com">The Life Calendar</a></p>
+  <p>Not affiliated with Xteink or CrossPoint</p>
+</footer>
+</body>
+</html>

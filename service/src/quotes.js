@@ -1,0 +1,21 @@
+// One line for each day, in turn.
+export const QUOTES = [
+  "You have a gift to change the world",
+  "The world is yours",
+  "Impossible is nothing",
+  "Belief comes before ability",
+  "Nothing worth having comes easy",
+  "You have to be odd to be number one",
+  "Cultivate an allergy to average",
+  "Time waits for no one",
+  "Don’t settle",
+  "Action solves everything",
+  "By endurance we conquer.",
+  "Belief is irresistible",
+  "You must forget your limits",
+  "Winners act like winners",
+  "Don’t give up. Don’t ever give up",
+  "Persistence is genius in disguise",
+  "Stop playing it safe",
+  "Cancel all the noise",
+];

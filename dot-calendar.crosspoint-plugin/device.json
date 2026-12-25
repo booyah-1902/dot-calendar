@@ -1,0 +1,15 @@
+{
+  "title": "Dot Calendar",
+  "description": "Shows your year, your birthday year or your life as dots when the reader goes to sleep.",
+  "author": "booyah-1902",
+  "version": "1.0.0",
+  "config": { "file": "config.json" },
+  "events": {
+    "sleep.enter": {
+      "download": {
+        "url": "https://dotcalendar.pages.dev/sleep.bmp?mode={cfg.mode}&birthday={cfg.birthday}&age={cfg.age}&quote={cfg.quote}&text={cfg.text}&days={cfg.days}&percent={cfg.percent}&light={cfg.light}&zone={cfg.zone}&size={cfg.size}",
+        "dest": "/sleep.bmp"
+      }
+    }
+  }
+}
