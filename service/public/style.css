@@ -1,4 +1,4 @@
-/* Only the four greys a reader's screen can show: #000, #555, #aaa and #fff. */
+/* Only the four greys a reader's screen can show: #000, #555, #aaa and #fff. The readers' shells are the exception. */
 @font-face {
   font-family: "Instrument Serif";
   font-style: italic;
@@ -59,12 +59,22 @@ a:hover { text-decoration-thickness: 2px; }
 .reader {
   width: min(27rem, 34vw, calc((100svh - 13rem) * 0.6));
   min-width: 17rem;
-  padding: 1.1rem 1.1rem 4rem;
-  border-radius: 1.6rem;
-  background: #fff;
 }
-.reader canvas, .reader img { display: block; width: 100%; height: auto; border-radius: 2px; background: #000; }
+#today { background: #000; }
+@media (scripting: none) {
+  #today, #live { display: none; }
+}
 .device figcaption { margin-top: 1.25rem; color: #aaa; font-size: 0.9375rem; text-align: center; }
+
+/* A plain reader around a picture. Its measures follow its own width. */
+.shell {
+  display: flow-root;
+  container-type: inline-size;
+  border-radius: 5.5% / 3.4%;
+}
+.shell > * { display: block; width: 90.6%; height: auto; margin: 4.6cqw auto 8.6cqw; }
+.shell.black { background: linear-gradient(160deg, #3a3a3a, #161616 35%, #050505); box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #444; }
+.shell.white { background: linear-gradient(160deg, #fff, #ededed 45%, #d2d2d2); box-shadow: inset 0 0 0 1px #aaa; }
 
 /* The page below it */
 main { display: grid; gap: var(--gap); max-width: 90rem; margin: auto; padding: var(--gap) var(--edge); }
@@ -72,8 +82,6 @@ section > h2, .install h2 { margin-bottom: clamp(3rem, 6vw, 5.5rem); }
 section p, dd { color: #555; }
 
 .kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.5rem, 5vw, 5rem); }
-.kinds img { width: 100%; border: 1px solid #000; border-radius: 3px; }
-.kinds .light { border-color: #aaa; }
 .kinds h3 { margin: 1.75rem 0 0.6rem; font-size: 2.5rem; }
 .kinds p { max-width: 21rem; }
 

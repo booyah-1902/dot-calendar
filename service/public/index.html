@@ -21,9 +21,9 @@
     <a class="button" href="https://github.com/booyah-1902/dot-calendar/releases/latest">Get the plugin</a>
   </div>
   <figure class="device">
-    <div class="reader">
+    <div class="reader shell white">
       <canvas id="today" width="480" height="800" role="img" aria-label="Today’s calendar: one dot for each day of this year"></canvas>
-      <noscript><img src="/images/year.png" width="480" height="800" alt="A year calendar: one dot for each day"></noscript>
+      <noscript><img src="/images/year-dark.png" width="480" height="800" alt="A year calendar: one dot for each day"></noscript>
     </div>
     <figcaption id="live">This is today’s picture.</figcaption>
   </figure>
@@ -34,15 +34,15 @@
     <h2 id="kinds">Three ways to count</h2>
     <ul class="kinds">
       <li>
-        <img src="/images/year.png" width="480" height="800" loading="lazy" alt="White dots on black for the days that have passed, a ring for today and grey dots for the days to come">
+        <div class="shell black"><img src="/images/year.png" width="480" height="800" loading="lazy" alt="Black dots on white for the days that have passed, a ring for today and grey dots for the days to come"></div>
         <div><h3>Year</h3><p>One dot for each day, from 1 January to 31 December.</p></div>
       </li>
       <li>
-        <img class="light" src="/images/birthday.png" width="480" height="800" loading="lazy" alt="Black dots on white, counting down to a birthday">
-        <div><h3>Birthday</h3><p>One dot for each day between your last birthday and your next. Here in light mode.</p></div>
+        <div class="shell white"><img src="/images/birthday.png" width="480" height="800" loading="lazy" alt="White dots on black, counting down to a birthday"></div>
+        <div><h3>Birthday</h3><p>One dot for each day between your last birthday and your next. Here in dark mode.</p></div>
       </li>
       <li>
-        <img src="/images/life.png" width="480" height="800" loading="lazy" alt="Small dots, one for each month of a life, under the words “Call someone you love”">
+        <div class="shell black"><img src="/images/life.png" width="480" height="800" loading="lazy" alt="Small black dots on white, one for each month of a life, under the words “Call someone you love”"></div>
         <div><h3>Life</h3><p>One dot for each month, up to an age you choose. Here with a quote.</p></div>
       </li>
     </ul>

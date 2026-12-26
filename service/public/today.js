@@ -21,7 +21,7 @@ try {
 } catch {
   // Show an example instead, and don't call it today's.
   const example = new Image(480, 800);
-  example.src = "/images/year.png";
+  example.src = "/images/year-dark.png";
   example.alt = "A year calendar: one dot for each day";
   canvas.replaceWith(example);
   document.getElementById("live").textContent = "An example from August.";

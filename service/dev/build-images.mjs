@@ -4,9 +4,10 @@ import { crc32, deflateSync } from "node:zlib";
 import { calendar, readSettings } from "../src/index.js";
 
 const EXAMPLES = {
-  year: "mode=year",
-  birthday: "mode=birthday&birthday=1994-11-03&light=on",
-  life: "mode=life&birthday=1994-11-03&age=80&quote=custom&text=Call%20someone%20you%20love",
+  year: "mode=year&light=on",
+  "year-dark": "mode=year",
+  birthday: "mode=birthday&birthday=1994-11-03",
+  life: "mode=life&birthday=1994-11-03&age=80&quote=custom&text=Call%20someone%20you%20love&light=on",
 };
 
 function chunk(name, data) {
