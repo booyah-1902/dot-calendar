@@ -43,6 +43,12 @@ a:hover { text-decoration-thickness: 2px; }
   color: #fff;
 }
 .name { font-weight: 550; }
+/* The "o" of Dot as a full dot. The letter stays, for copying and for screen readers. */
+.full { position: relative; }
+.full::before {
+  content: ""; position: absolute; left: 0.055em; right: 0.055em; bottom: 0.215em; height: 0.56em;
+  border-radius: 50%; background: currentColor;
+}
 .intro { grid-row: 2; align-self: center; max-width: 42rem; }
 .intro p { max-width: 27rem; margin: 2.25rem 0 2.5rem; color: #aaa; font-size: 1.1875rem; }
 .button {
@@ -100,7 +106,8 @@ dl > div { display: grid; grid-template-columns: 1fr 1.6fr; gap: 0.5rem 2rem; pa
 dd { max-width: 38rem; }
 
 footer { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; padding: 3.5rem var(--edge); background: #000; color: #aaa; font-size: 0.9375rem; }
-footer > a { margin-right: auto; color: #fff; }
+footer > a { color: #fff; }
+footer > a:last-of-type { margin-right: auto; }
 
 .missing { display: grid; align-content: center; gap: 2rem; min-height: 100svh; padding: var(--edge); background: #000; color: #fff; }
 
