@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import service, { birthdayCount, calendar, readSettings, today } from "../src/index.js";
+import service, { birthdayCount, calendar, countDots, readSettings, today } from "../src/index.js";
 import { SERIF } from "../src/glyphs.js";
 import { QUOTES } from "../src/quotes.js";
 
@@ -224,6 +225,108 @@ test("one text alone leaves the dots where they are, and no text gives them its 
   }
 });
 
+/** Reads every dot of a grid as a string: past, today's ring, future, and the kinds for hours that are taken. */
+function kinds(query, date, { x0, y0, step, size, columns, total }) {
+  const { at } = picture(query, date);
+  const [low, high, middle] = [2, size - 3, size >> 1];
+  return Array.from({ length: total }, (_, i) => {
+    const point = (x, y) => at(x0 + (i % columns) * step + x, y0 + Math.floor(i / columns) * step + y) / 85;
+    const [left, right, top, bottom] = [point(low, middle), point(high, middle), point(middle, low), point(middle, high)];
+    const row = Array.from({ length: size }, (_, x) => point(x, middle));
+    if (point(middle, middle) === 1) return "f";
+    if (point(middle, middle) === 2) return "g";
+    if (left !== right) return left === 3 ? "v" : "V";
+    if (top !== bottom) return bottom === 3 ? "h" : "H";
+    if (left === 3) return "p";
+    return row.includes(3) ? "r" : row.includes(2) ? "e" : "?"; // both are empty inside, but only today is white
+  }).join("").replace(/(.)\1*/g, (run, kind) => kind + run.length + " ").trim();
+}
+const NO_TEXT = "&days=off&percent=off";
+const BORN = "mode=life&birthday=1990-01-23&age=80";
+
+test("hours take their share of the dots after today, with sleep at the end", () => {
+  const read = (hours) => {
+    // Finds the grid itself: this only checks the order and the numbers.
+    const { width, height, at } = picture(`${BORN}${NO_TEXT}${hours}&screendots=grey&sleepdots=empty`, "2026-08-20");
+    let y0 = 0;
+    while (!Array.from({ length: width }, (_, x) => at(x, y0)).some(Boolean)) y0++;
+    let x0 = 0;
+    while (!Array.from({ length: height }, (_, y) => at(x0, y)).some(Boolean)) x0++;
+    let next = x0;
+    const column = (x) => Array.from({ length: height }, (_, y) => at(x, y)).some(Boolean);
+    while (column(next)) next++;
+    const size = next - x0;
+    while (!column(next)) next++;
+    return kinds(`${BORN}${NO_TEXT}${hours}&screendots=grey&sleepdots=empty`, "2026-08-20", { columns: 24, total: 960, x0, y0, size, step: next - x0 });
+  };
+  assert.equal(read(""), "p438 r1 f521");
+  assert.equal(read("&screens=4"), "p438 r1 f434 g87");
+  assert.equal(read("&screens=4&sleep=8"), "p438 r1 f260 g87 e174");
+  assert.equal(read("&sleep=8"), "p438 r1 f347 e174");
+  assert.equal(read("&screens=12&sleep=12"), "p438 r1 g261 e260"); // both halves round up, so one gives way
+  assert.equal(read("&screens=20&sleep=20"), "p438 r1 g434 e87"); // never more than there is
+});
+
+test("the text counts only the dots that remain", () => {
+  const count = (query, date) => {
+    const { left, percent } = countDots(settings(query), day(date));
+    return [left, percent];
+  };
+  assert.deepEqual(count(BORN, "2026-08-20"), ["44 years left", "45%"]);
+  assert.deepEqual(count(`${BORN}&screens=4`, "2026-08-20"), ["37 years left", "54%"]);
+  assert.deepEqual(count(`${BORN}&screens=4&sleep=8`, "2026-08-20"), ["22 years left", "72%"]);
+  assert.deepEqual(count(`${BORN}&sleep=23.5`, "2026-08-20"), ["1 year left", "98%"]);
+  assert.deepEqual(count(`${BORN}&sleep=24`, "2026-08-20"), ["0 years left", "100%"]);
+  // 1 July is day 182, so 183 days are left: 31 on screens, 61 asleep.
+  assert.deepEqual(count("mode=year", "2026-07-01"), ["183d left", "49%"]);
+  assert.deepEqual(count("mode=year&screens=4&sleep=8", "2026-07-01"), ["91d left", "75%"]);
+  // On the last day nothing is left to take.
+  assert.deepEqual(count("mode=year&screens=4&sleep=8", "2026-12-31"), count("mode=year", "2026-12-31"));
+  // Birthday has no such settings.
+  assert.deepEqual(count("mode=birthday&birthday=1990-01-23&screens=4", "2026-08-20"), count("mode=birthday&birthday=1990-01-23", "2026-08-20"));
+});
+
+test("every kind of dot is told apart, on both sizes and in light mode", () => {
+  for (const [size, grid] of [["", YEAR], ["&size=528x792", YEAR_X3]]) {
+    const letters = { vertical: "v", "vertical-flipped": "V", horizontal: "h", "horizontal-flipped": "H", empty: "e", grey: "g" };
+    for (const [dots, letter] of Object.entries(letters)) {
+      const query = `mode=year&${QUOTE}${size}&screens=6&screendots=${dots}`;
+      assert.equal(kinds(query, "2026-07-01", grid), `p181 r1 f137 ${letter}46`, query);
+      const [dark, light] = [picture(query, "2026-07-01").bytes, picture(`${query}&light=on`, "2026-07-01").bytes];
+      assert.ok(light.subarray(70).every((four, i) => four === 255 - dark[70 + i]), query);
+    }
+    // Missing or unknown kinds become vertical for screens and horizontal for sleep.
+    assert.equal(kinds(`mode=year&${QUOTE}${size}&screens=6&sleep=6&screendots=x`, "2026-07-01", grid), "p181 r1 f91 v46 h46");
+  }
+});
+
+test("without hours nothing changes, and wrong hours count as none", () => {
+  for (const mode of ["mode=year", "mode=birthday&birthday=1990-01-23", BORN]) {
+    const plain = Buffer.from(picture(mode, "2026-08-20").bytes);
+    for (const hours of ["", "0", "-1", "25", "x", "1e1", "NaN", "Infinity", "0x4", "4,5", "%F0%9F%8E%84", "{cfg.screens}"]) {
+      const query = `${mode}&screens=${hours}&sleep=${hours}&screendots=grey&sleepdots={cfg.sleepdots}`;
+      assert.ok(plain.equals(picture(query, "2026-08-20").bytes), query);
+    }
+  }
+});
+
+test("with the new settings off, the pictures are those of version 1.0.0", () => {
+  // Fingerprints made with the code of version 1.0.0 (tag v1.0.0), without a daily quote because those can change.
+  const all = createHash("sha256");
+  for (const size of ["480x800", "528x792"]) {
+    for (const mode of ["year", "birthday", "life"]) {
+      for (const light of ["on", "off"]) {
+        for (const rest of ["quote=off", QUOTE, "days=off&percent=off"]) {
+          for (const date of ["2026-01-01", "2026-08-20", "2028-02-29", "2070-01-23"]) {
+            all.update(picture(`mode=${mode}&birthday=1990-01-23&age=80&size=${size}&light=${light}&${rest}`, date).bytes);
+          }
+        }
+      }
+    }
+  }
+  assert.equal(all.digest("hex"), "9bb02ed72ec6c3f0078227ddd2a24d21dc912640fe91e856e0ca64e3caf5faf6");
+});
+
 test("names the reader sends before settings are saved give the default Year", () => {
   assert.deepEqual(settings(new URL(template).search), settings());
   assert.deepEqual(settings(encodeURI(new URL(template).search)), settings());
@@ -236,12 +339,13 @@ test("names the reader sends before settings are saved give the default Year", (
 
 test("every saved value survives the trip through the address", () => {
   const text = "a&b?c#d+e/f %é {cfg.age} “x”";
-  const saved = { mode: "life", birthday: "1990-06-01", age: "80", quote: "custom", text, days: "off", percent: "on", light: "on", zone: "America/New_York", size: "528x792" };
+  const saved = { mode: "life", birthday: "1990-06-01", age: "80", quote: "custom", text, days: "off", percent: "on", light: "on", screens: "4.5", screendots: "vertical-flipped", sleep: "8", sleepdots: "grey", zone: "America/New_York", size: "528x792" };
   // The reader puts the saved text into the address as it is.
   const address = template.replace(/\{cfg\.(\w+)\}/g, (_, name) => encodeURIComponent(saved[name]));
   assert.ok(!address.includes("{"), "every name in device.json is one the page saves");
   assert.deepEqual(settings(new URL(address).search), {
     mode: "life", light: true, birthday: { year: 1990, month: 6, day: 1 }, age: 80, quote: "custom", text, days: false, percent: true,
+    screens: { hours: 4.5, dots: "vertical-flipped" }, sleep: { hours: 8, dots: "grey" },
     zone: "America/New_York", width: 528, height: 792,
   });
 });

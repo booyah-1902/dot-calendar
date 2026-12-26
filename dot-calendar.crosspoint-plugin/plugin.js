@@ -4,6 +4,38 @@ CrossPoint.registerPlugin(async (container, api) => {
   const SLEEP_SCREEN_CUSTOM = 2; // CrossPoint's number for Sleep Screen > Custom
   const TYPING_PAUSE = 250; // so the preview isn't drawn again for every letter
 
+  // Hours that take dots away. They never share a kind of dot.
+  const HOURS = {
+    screens: { label: "Screen time", hours: 4, dots: "vertical" },
+    sleep: { label: "Sleep", hours: 8, dots: "horizontal" },
+  };
+  const NAMES = Object.keys(HOURS);
+  const outline = (rest = "") => `<circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6"${rest}/>`;
+  const DOTS = {
+    vertical: `${outline()}<path d="M10 2a8 8 0 0 0 0 16z" fill="currentColor"/>`,
+    horizontal: `${outline()}<path d="M2 10a8 8 0 0 0 16 0z" fill="currentColor"/>`,
+    empty: outline(` opacity="0.7"`),
+    grey: `<circle cx="10" cy="10" r="8" fill="currentColor" opacity="0.55"/>`,
+  };
+
+  /** The switch for screen time or sleep, with its hours, its four kinds of dots and Flip. */
+  const hoursItem = (name, { label, hours, dots }) => `
+    <div class="dc-item" data-for="hours">
+      <label class="dc-row">${label} <input class="dc-switch" type="checkbox" role="switch" name="${name}"></label>
+      <div class="dc-more" data-for="${name}">
+        <label class="dc-row dc-low">Hours a day
+          <span class="dc-side"><input type="number" name="${name}hours" min="0.5" max="24" step="0.5" value="${hours}"></span>
+        </label>
+        <div class="dc-choice" role="radiogroup" aria-label="${label} dots">
+          ${Object.entries(DOTS).map(([kind, icon]) => {
+            const title = kind[0].toUpperCase() + kind.slice(1);
+            return `<label title="${title}"><input type="radio" name="${name}dots" value="${kind}" aria-label="${title}"${kind === dots ? " checked" : ""}><span><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">${icon}</svg></span></label>`;
+          }).join("")}
+        </div>
+        <label class="dc-row dc-low" data-for="${name}flip">Flip <input class="dc-check" type="checkbox" name="${name}flip"></label>
+      </div>
+    </div>`;
+
   // The first five names are CrossPoint's own. Giving them greys here keeps its green out of this card only.
   container.innerHTML = `
     <style>
@@ -26,6 +58,7 @@ CrossPoint.registerPlugin(async (container, api) => {
       .dc label.dc-row { cursor: pointer; }
       .dc-item { border-bottom: 1px solid var(--dc-line); }
       .dc-more { display: grid; gap: 12px; padding-bottom: 16px; }
+      .dc-low { min-height: 44px; }
       .dc-side { flex: 0 1 152px; min-width: 0; }
       .dc-side > * { width: 100%; margin: 0; }
 
@@ -34,6 +67,7 @@ CrossPoint.registerPlugin(async (container, api) => {
       .dc-choice label { position: relative; cursor: pointer; }
       .dc-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
       .dc-choice span { display: grid; place-items: center; min-height: 42px; border-radius: 7px; font-weight: 500; }
+      .dc-flipped svg { transform: rotate(180deg); }
       .dc-choice input:checked + span { background: var(--dc-ink); color: var(--dc-paper); }
       .dc-choice input:focus-visible + span { outline: 3px solid var(--dc-ink); outline-offset: 5px; }
 
@@ -98,6 +132,7 @@ CrossPoint.registerPlugin(async (container, api) => {
         </div>
         <label class="dc-row dc-item">Days left <input class="dc-check" type="checkbox" name="days" checked></label>
         <label class="dc-row dc-item">Percentage <input class="dc-check" type="checkbox" name="percent" checked></label>
+        ${NAMES.map((name) => hoursItem(name, HOURS[name])).join("")}
         <label class="dc-row">Screen size
           <span class="dc-side"><select name="size">
             ${SIZES.map((size) => `<option value="${size}">${size.replace("x", " × ")}</option>`).join("")}
@@ -119,6 +154,9 @@ CrossPoint.registerPlugin(async (container, api) => {
   const isLife = () => fields.mode.value === "life";
   const needsBirthday = () => fields.mode.value !== "year";
   const isCustom = () => fields.quote.checked && fields.source.value === "custom";
+  const takes = (name) => fields.mode.value !== "birthday" && fields[name].checked;
+  const canFlip = (name) => ["vertical", "horizontal"].includes(fields[`${name}dots`].value);
+  const dotsOf = (name) => fields[`${name}dots`].value + (canFlip(name) && fields[`${name}flip`].checked ? "-flipped" : "");
 
   /** Shows the progress of saving on the button. The status repeats it for screen readers only. */
   function progress(label) {
@@ -147,6 +185,10 @@ CrossPoint.registerPlugin(async (container, api) => {
       days: fields.days.checked ? "on" : "off",
       percent: fields.percent.checked ? "on" : "off",
       light: fields.light.checked ? "on" : "off",
+      screens: takes("screens") ? fields.screenshours.value : "",
+      screendots: takes("screens") ? dotsOf("screens") : "",
+      sleep: takes("sleep") ? fields.sleephours.value : "",
+      sleepdots: takes("sleep") ? dotsOf("sleep") : "",
       zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
       size: fields.size.value,
     };
@@ -163,6 +205,10 @@ CrossPoint.registerPlugin(async (container, api) => {
       if (isLife() && (!Number.isInteger(age) || age < 1 || age > 120)) return ["Enter an age from 1 to 120.", fields.age];
       if (isLife() && new Date(year + age, month - 1, day) <= new Date()) return ["Choose an age you haven't reached yet.", fields.age];
     }
+    const hours = NAMES.filter(takes).map((name) => fields[`${name}hours`]);
+    const wrong = hours.find(({ value }) => !(value >= 0.5 && value <= 24 && Number.isInteger(value * 2)));
+    if (wrong) return ["Enter 0.5 to 24 hours, in half hours.", wrong];
+    if (hours.reduce((sum, { value }) => sum + Number(value), 0) > 24) return ["That's more than 24 hours a day.", hours[0]];
     if (isCustom()) {
       const text = fields.text.value.trim();
       if (!text) return ["Write your quote, or turn it off.", fields.text];
@@ -182,7 +228,12 @@ CrossPoint.registerPlugin(async (container, api) => {
   const address = (values) => template.replace(/\{cfg\.(\w+)\}/g, (_, name) => values[name]);
 
   function showFields() {
-    const show = { birthday: needsBirthday(), life: isLife(), quote: fields.quote.checked, custom: isCustom() };
+    const show = { birthday: needsBirthday(), life: isLife(), quote: fields.quote.checked, custom: isCustom(), hours: fields.mode.value !== "birthday" };
+    for (const name of NAMES) {
+      show[name] = fields[name].checked;
+      show[`${name}flip`] = canFlip(name);
+      find(`[data-for=${name}]`).classList.toggle("dc-flipped", fields[`${name}flip`].checked);
+    }
     for (const element of container.querySelectorAll("[data-for]")) element.hidden = !show[element.dataset.for];
   }
 
@@ -233,11 +284,21 @@ CrossPoint.registerPlugin(async (container, api) => {
     }
   }
 
+  const chosen = Object.fromEntries(NAMES.map((name) => [name, HOURS[name].dots]));
+  /** Gives screen time or sleep a kind of dot. If the other one has it, they swap. */
+  function choose(name, dots) {
+    const other = NAMES.find((one) => one !== name);
+    if (chosen[other] === dots) chosen[other] = fields[`${other}dots`].value = chosen[name];
+    chosen[name] = fields[`${name}dots`].value = dots;
+  }
+
   let saving = false;
   let changes = 0;
   let typing;
   form.addEventListener("input", ({ target }) => {
     changes++;
+    const name = NAMES.find((one) => target.name === `${one}dots`);
+    if (name) choose(name, target.value);
     if (!saving) progress("Save");
     for (const field of form.querySelectorAll("[aria-invalid]")) field.removeAttribute("aria-invalid");
     showFields();
@@ -301,6 +362,13 @@ CrossPoint.registerPlugin(async (container, api) => {
     fields.light.checked = value("light") === "on";
     fields.days.checked = value("days") !== "off";
     fields.percent.checked = value("percent") !== "off";
+    for (const [name, dots] of [["screens", value("screendots")], ["sleep", value("sleepdots")]]) {
+      fields[name].checked = value(name) !== "";
+      if (value(name)) fields[`${name}hours`].value = value(name);
+      const [kind, flipped] = dots.split("-");
+      if (kind in DOTS) choose(name, kind);
+      fields[`${name}flip`].checked = Boolean(flipped);
+    }
     if (SIZES.includes(value("size"))) fields.size.value = value("size");
   }
   form.inert = false;

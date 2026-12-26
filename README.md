@@ -9,6 +9,7 @@ A sleep screen for CrossPoint readers that shows your year, your birthday year o
 - **Life:** one dot per month, up to an age you choose.
 - It updates each time the reader goes to sleep, not while it's asleep. After midnight, the new day appears the next time you use the reader and put it down.
 - You can add a daily quote or your own, and show the time left, the percentage, both or neither.
+- Year and Life can also show the time that goes to screens and sleep. See below.
 
 ## Install
 
@@ -20,6 +21,14 @@ You need a reader with CrossPoint 2.1.0 or later. It's made for the Xteink X3, X
 
 Without Plugin Hub, download the ZIP file from the [latest release](https://github.com/booyah-1902/dot-calendar/releases/latest), and copy its `dot-calendar` folder to `/plugins` on the SD card.
 
+## Screen time and sleep
+
+Two optional settings for **Year** and **Life**, both off at first. Turn one on and enter your hours a day. That share of the dots after today is then marked at the end of the calendar: screen time first, then sleep.
+
+- With 4 hours of screens and 8 hours of sleep, half of the dots to come are taken: 12 of 24 hours.
+- The time left counts only the grey dots that remain. The percentage counts everything else.
+- Pick a kind of dot for each: half filled (vertical or horizontal), empty or grey. **Flip** turns a half-filled dot around.
+
 ## What is where
 
 | Folder | What it is |
@@ -30,7 +39,7 @@ Without Plugin Hub, download the ZIP file from the [latest release](https://gith
 
 ## Privacy
 
-Your settings are sent to the image service in the web address, each time the reader goes to sleep. With **Birthday** and **Life** that includes your birthday, and with a custom quote it includes the quote. The service doesn't log or store them, and tells browsers not to keep a copy. It runs on Cloudflare, which handles the request.
+Your settings are sent to the image service in the web address, each time the reader goes to sleep. With **Birthday** and **Life** that includes your birthday, and with a custom quote it includes the quote. If you turn on **Screen time** or **Sleep**, it includes those hours and the kind of dot. The service doesn't log or store them, and tells browsers not to keep a copy. It runs on Cloudflare, which handles the request.
 
 ## Run your own service
 

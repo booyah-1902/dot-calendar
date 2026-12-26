@@ -37,11 +37,21 @@ export function readSettings(query) {
     days: get("days") !== "off",
     percent: get("percent") !== "off",
     light: get("light") === "on",
+    screens: { hours: readHours(get("screens")), dots: readDots(get("screendots")) ?? "vertical" },
+    sleep: { hours: readHours(get("sleep")), dots: readDots(get("sleepdots")) ?? "horizontal" },
     zone: get("zone"),
     width: get("size") === "528x792" ? 528 : 480,
     height: get("size") === "528x792" ? 792 : 800,
   };
 }
+
+/** Hours a day, or 0 when they are missing or wrong. 0 changes nothing in the picture. */
+function readHours(text) {
+  const hours = /^\d{1,2}(\.\d+)?$/.test(text) ? Number(text) : 0;
+  return hours <= 24 ? hours : 0;
+}
+
+const readDots = (text) => /^((vertical|horizontal)(-flipped)?|empty|grey)$/.exec(text)?.[0];
 
 function readDate(text) {
   const [, year, month, day] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text)?.map(Number) ?? [];
@@ -65,16 +75,42 @@ export function today(zone, guess, now = Date.now()) {
 
 /** The finished image for one day. */
 export function calendar(settings, day) {
-  const { width, height, age, birthday } = settings;
-  const mode = birthday ? settings.mode : "year";
-  const count =
-    mode === "life" ? lifeCount(birthday, age, day) : mode === "birthday" ? birthdayCount(birthday, day) : yearCount(day);
+  const { width, height } = settings;
+  const { mode, runs, left, percent } = countDots(settings, day);
   const columns = mode === "life" ? 24 : width === 528 ? 16 : 15;
   const number = Date.UTC(day.year, day.month - 1, day.day) / DAY;
   const quote = { off: "", daily: QUOTES[number % QUOTES.length], custom: settings.text }[settings.quote];
-  if (!settings.days) count.left = "";
-  if (!settings.percent) count.percent = "";
-  return toBmp(draw({ width, height, gap: 0.34, columns, quote, ...count }), width, height, settings.light);
+  const text = { left: settings.days ? left : "", percent: settings.percent ? percent : "" };
+  return toBmp(draw({ width, height, gap: 0.34, columns, runs, quote, ...text }), width, height, settings.light);
+}
+
+/** The dots of one day in order, as [kind, number of dots], and the text below them. Without a birthday it's a year. */
+export function countDots(settings, day) {
+  const { age, birthday } = settings;
+  const mode = birthday ? settings.mode : "year";
+  const count =
+    mode === "life" ? lifeCount(birthday, age, day) : mode === "birthday" ? birthdayCount(birthday, day) : yearCount(day);
+  const { total, current } = count;
+  const plain = { mode, ...count, runs: [["past", current], ["ring", 1], ["future", total - current - 1]] };
+  return mode === "birthday" ? plain : { ...plain, ...takeHours(count, settings, mode) };
+}
+
+/**
+ * Turns the last dots into screen time and then sleep, each its share of the dots after today.
+ * The time left is then only what remains, and the percentage counts everything else.
+ */
+function takeHours({ total, current }, { screens, sleep }, mode) {
+  const after = total - current - 1;
+  const onScreens = Math.round((after * screens.hours) / 24);
+  const asleep = Math.min(after - onScreens, Math.round((after * sleep.hours) / 24));
+  if (!onScreens && !asleep) return {};
+  const free = after - onScreens - asleep;
+  const years = Math.ceil(free / 12);
+  return {
+    runs: [["past", current], ["ring", 1], ["future", free], [screens.dots, onScreens], [sleep.dots, asleep]],
+    left: mode === "life" ? `${years} ${years === 1 ? "year" : "years"} left` : `${free}d left`,
+    percent: `${Math.floor(((total - free) * 100) / total)}%`,
+  };
 }
 
 function yearCount({ year, month, day }) {
@@ -128,6 +164,8 @@ for (let i = 0; i < 120; i++) {
   const mode = ["year", "birthday", "life"][i % 3];
   const size = i % 2 ? "528x792" : "480x800";
   const quote = i % 4 < 2 ? "daily" : "off";
-  const practice = readSettings(new URLSearchParams(`mode=${mode}&birthday=1990-01-23&size=${size}&quote=${quote}&light=on`));
+  const dots = ["vertical", "horizontal", "empty", "grey"][i % 4];
+  const hours = i % 5 ? "" : `&screens=4&screendots=${dots}&sleep=8&sleepdots=horizontal-flipped`;
+  const practice = readSettings(new URLSearchParams(`mode=${mode}&birthday=1990-01-23&size=${size}&quote=${quote}&light=on${hours}`));
   calendar(practice, today("Europe/London", "", i * DAY));
 }

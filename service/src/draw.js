@@ -10,13 +10,15 @@ const SLICES = 16;
  * Draws one calendar. Returns the grey number of every pixel, and for every line of the picture the line
  * that holds its pixels: its own number, the number of an equal line, or -1 when it is empty.
  * Most lines are equal to another one, so drawing and packing them once saves most of the time.
- * Dots before `current` are past, `current` is the ring, the rest are still to come.
+ * `runs` lists the dots in order, as [kind, number of dots]. The kinds are explained at `shades`.
  * An empty `quote`, `left` or `percent` leaves that text out.
  */
-export function draw({ width, height, columns, total, current, gap, quote, left, percent }) {
+export function draw({ width, height, columns, runs, gap, quote, left, percent }) {
   const pixels = new Uint8Array(width * height);
   const lines = new Int16Array(height).fill(-1);
   const side = 38;
+  const kinds = runs.flatMap(([kind, number]) => Array(number).fill(kind));
+  const total = kinds.length;
   const rows = Math.ceil(total / columns);
   const top = quote ? 88 : side;
   const bottom = left || percent ? 70 : side;
@@ -30,20 +32,18 @@ export function draw({ width, height, columns, total, current, gap, quote, left,
   const x0 = Math.floor((width - gridWidth) / 2);
   const y0 = Math.floor(top + (free - gridHeight) / 2);
 
-  const { past, ring, future } = stamps(size);
-  let fullPast = -1;
-  let fullFuture = -1;
+  const full = {}; // for each kind, the first full row that has nothing else
   for (let row = 0; row < rows; row++) {
     const from = row * columns;
     const to = Math.min(from + columns, total);
     const top = y0 + row * step;
-    let source = top;
-    if (to - from === columns && to <= current) source = fullPast = fullPast < 0 ? top : fullPast;
-    if (to - from === columns && from > current) source = fullFuture = fullFuture < 0 ? top : fullFuture;
+    // The runs are in order, so a row with the same kind at both ends has only that kind.
+    const same = to - from === columns && kinds[from] === kinds[to - 1];
+    const source = same ? (full[kinds[from]] ??= top) : top;
     for (let y = 0; y < size; y++) lines[top + y] = source + y;
     if (source !== top) continue;
     for (let i = from; i < to; i++) {
-      const dot = i < current ? past : i === current ? ring : future;
+      const dot = stamp(kinds[i], size);
       const start = top * width + x0 + (i - from) * step;
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) pixels[start + y * width + x] = dot[y * size + x];
@@ -69,21 +69,35 @@ export function draw({ width, height, columns, total, current, gap, quote, left,
   return { pixels, lines };
 }
 
-/** The three dots in one size. Each size is worked out once and kept, because they never change. */
+/** One kind of dot in one size. Each is worked out once and kept, because it never changes. */
 const STAMPS = new Map();
-function stamps(size) {
-  if (!STAMPS.has(size)) {
-    STAMPS.set(size, {
-      past: stamp(size, 0, (part) => Math.round(part * WHITE)),
-      ring: stamp(size, Math.max(1.4, size * 0.15), (part) => Math.round(part * WHITE)),
-      future: stamp(size, 0, (part) => (part >= 0.5 ? DARK : 0)),
-    });
-  }
-  return STAMPS.get(size);
+function stamp(kind, size) {
+  const name = kind + size;
+  if (!STAMPS.has(name)) STAMPS.set(name, shades(kind, size));
+  return STAMPS.get(name);
+}
+
+/**
+ * The grey number of every pixel of a dot: past, ring (today), future, or one of the kinds for hours that are taken.
+ * Those are grey (light grey), empty (a thin light grey outline), and vertical and horizontal: the left or bottom
+ * half white, the rest a thin white outline. "-flipped" turns those two by 180 degrees.
+ */
+function shades(kind, size) {
+  const thin = Math.max(1.3, size * 0.09); // thinner than today's ring
+  if (kind === "past") return round(size, 0, (part) => Math.round(part * WHITE));
+  if (kind === "ring") return round(size, Math.max(1.4, size * 0.15), (part) => Math.round(part * WHITE));
+  if (kind === "future") return round(size, 0, (part) => (part >= 0.5 ? DARK : 0));
+  if (kind === "grey") return round(size, 0, (part) => Math.round(part * LIGHT));
+  if (kind === "empty") return round(size, thin, (part) => Math.round(part * LIGHT));
+  if (kind.endsWith("-flipped")) return shades(kind.replace("-flipped", ""), size).reverse();
+  const solid = shades("past", size);
+  const outline = round(size, thin, (part) => Math.round(part * WHITE));
+  const inside = kind === "vertical" ? (i) => i % size : (i) => size - 1 - Math.floor(i / size);
+  return solid.map((shade, i) => (inside(i) < size / 2 ? shade : outline[i]));
 }
 
 /** One round dot, or a ring when `line` is its thickness. */
-function stamp(size, line, shade) {
+function round(size, line, shade) {
   const cover = new Float64Array(size * size);
   const radius = size / 2;
   // Cuts the dot into thin slices and adds up how much of each pixel every slice fills.

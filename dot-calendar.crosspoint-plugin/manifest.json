@@ -3,7 +3,7 @@
   "title": "Dot Calendar",
   "description": "A sleep screen that shows your year, your birthday year or your life as dots.",
   "author": "booyah-1902",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "mount": "settings",
   "files": ["manifest.json", "device.json", "plugin.js", "README.md"]
 }
